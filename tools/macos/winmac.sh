@@ -124,6 +124,15 @@ if [ -n "${WINMAC_SET:-}" ]; then
     done < "$set_file"
     echo "switch set $WINMAC_SET: $applied" >&2
 fi
+# WINMAC_SDL_MFI=0: SDL in Wine's HID bus leaves a pad that Apple's
+# GameController claims (an 8BitDo Ultimate 2C over Bluetooth) to its MFi
+# driver, which gives a windowless Wine process nothing, so XInput lists no
+# pad. 0 sets SDL_JOYSTICK_MFI=0 and SDL reads the pad as HID instead. Takes
+# effect when the bus starts: quit Wine first. An explicit SDL_JOYSTICK_MFI wins.
+# Apply after switch sets load and before Wine can initialize the HID bus.
+if [ "${WINMAC_SDL_MFI:-}" = 0 ] && ! printenv SDL_JOYSTICK_MFI > /dev/null; then
+    export SDL_JOYSTICK_MFI=0
+fi
 export WINEPREFIX="${WINEPREFIX:-$ROOT/target/wineprefix-play}"
 export WINEDEBUG="${WINEDEBUG:--all}"
 export WINEDLLOVERRIDES="mscoree,mshtml=;winedbg.exe=d;d3d12,d3d12core,dxgi=b${WINEDLLOVERRIDES:+;$WINEDLLOVERRIDES}"
@@ -142,14 +151,6 @@ if [ "$WINEPREFIX" = "$ROOT/target/wineprefix-play" ] &&
             echo "Could not enable SDL controller input. See docs/macos.md." >&2
         fi
     fi
-fi
-# WINMAC_SDL_MFI=0: SDL in Wine's HID bus leaves a pad that Apple's
-# GameController claims (an 8BitDo Ultimate 2C over Bluetooth) to its MFi
-# driver, which gives a windowless Wine process nothing, so XInput lists no
-# pad. 0 sets SDL_JOYSTICK_MFI=0 and SDL reads the pad as HID instead. Takes
-# effect when the bus starts: quit Wine first. An explicit SDL_JOYSTICK_MFI wins.
-if [ "${WINMAC_SDL_MFI:-}" = 0 ] && ! printenv SDL_JOYSTICK_MFI > /dev/null; then
-    export SDL_JOYSTICK_MFI=0
 fi
 # Rosetta tells the game about AVX and AVX2, which it may check for.
 export ROSETTA_ADVERTISE_AVX=1
